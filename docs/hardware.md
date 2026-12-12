@@ -1,6 +1,6 @@
 # Hardware
 
-CUTPAD is hand-wired: no PCB is required. Everything connects directly to a Seeed Studio XIAO RP2040.
+CUTPAD can be hand-wired, with everything connected directly to a Seeed Studio XIAO RP2040, or built on the [CUTPAD PCB](../hardware/pcb/README.md). The board fits the Pebble case and uses the same pins, so the firmware is the same either way.
 
 ## Bill of materials
 
@@ -14,7 +14,7 @@ CUTPAD is hand-wired: no PCB is required. Everything connects directly to a Seee
 | 1 | SSD1306 0.96" OLED, 128×64, I2C | 4-pin module (GND, VCC, SCL, SDA) at address 0x3C. |
 | – | Hook-up wire | 26–30 AWG silicone or solid-core wire. |
 | 1 | USB-C cable with data | Charge-only cables won't work. |
-| – | Optional: case or plate, PCB, diodes | No diodes are needed: each switch has its own pin. |
+| – | Optional: case, [PCB](../hardware/pcb/README.md) | No diodes are needed: each switch has its own pin. |
 
 ## Pinout
 

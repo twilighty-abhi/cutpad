@@ -91,7 +91,7 @@ The protocol and the profile schema are specified in [spec/SPEC.md](spec/SPEC.md
 | 6× MX-style mechanical switches + keycaps | Wired active-low to GND |
 | EC11 rotary encoder with push switch + knob | |
 | SSD1306 0.96" 128×64 I2C OLED | Address 0x3C |
-| Hook-up wire; optional case or PCB | A 3D-printable case is in [`enclosure/`](enclosure/README.md) |
+| Hook-up wire, or the PCB | A 3D-printable case is in [`enclosure/`](enclosure/README.md), and a PCB that fits it is in [`hardware/pcb/`](hardware/pcb/README.md) |
 
 Pinout, a colour-coded [wiring diagram](docs/images/wiring.png) and assembly tips: **[docs/hardware.md](docs/hardware.md)**.
 
