@@ -1,0 +1,82 @@
+# CUTPAD PCB
+
+A two-layer board that replaces the hand wiring. The six switches, the EC11 encoder, the OLED
+and the XIAO RP2040 all solder to it, and it sits in a shallow pocket under the Pebble
+faceplate. Every part lands exactly where the case expects it. The pin map is the same as the
+hand-wired build ([docs/hardware.md](../../docs/hardware.md)), so the firmware needs no
+change.
+
+| Top | Bottom |
+|---|---|
+| ![Top](renders/pcb_top.png) | ![Bottom](renders/pcb_bottom.png) |
+
+- **Size:** 64 × 82.5 mm, 2 layers, 1.6 mm thick, with a ground pour on both sides.
+- **Top side:** the 6 MX switches (19.2 mm pitch, matching the plate), the EC11 and the OLED's 4 pins.
+- **Bottom side:** the XIAO, flat against the board with its parts facing down and its USB-C port toward the back. Each XIAO pin has a plated hole and a pad that reaches past the XIAO's edge. Solder it flat by the castellated edges, or use pin headers.
+- **OLED:** the module's own pins go straight through slotted holes, which allow ±0.5 mm for differences between makers. The pin order is GND, VCC, SCL, SDA from left to right. Check your module before soldering, because some swap GND and VCC.
+- **Mounting:** the switches clip into the faceplate as before, and three M2 screws hold the board in its pocket.
+- **Checks:** fully routed with no unconnected pins and no design-rule errors. A collision check with the case is also clean: the board, XIAO, USB plug, encoder and OLED module all fit.
+
+## How it fits the case
+
+The case for this board is [`enclosure/cutpad_pebble_pcb.scad`](../../enclosure/cutpad_pebble_pcb.scad).
+It looks like the Pebble, with these changes:
+
+![Back](../../enclosure/renders/pcb/back.png)
+
+- **Board pocket:** MX switches need the board's top face 5 mm below the top of the plate they clip into, so the faceplate has a 2 mm pocket underneath for the board.
+- **Encoder:** it stands on the board now instead of screwing into a nut in the top. Its body comes up through a 13 × 13.5 mm opening and stands about 1.5 mm above the surface, hidden under the knob. The knob is hollowed over the body and is 1 mm taller (19.4 mm). Drop the nut and washer, because there is nothing for them to clamp.
+- **Encoder shaft:** cut it to **15 mm above the encoder body**. Encoders with a 15 mm shaft fit as they come.
+- **USB-C:** the port moves from the bottom of the back wall to a notch at the top, just under the faceplate. The cable comes out at the faceplate's 18° angle. The XIAO rails and the old low opening are gone, and the faceplate's back tab is split around the plug.
+- **Reprint all three parts:** [`stl/pcb/`](../../enclosure/stl/pcb/) holds `cutpad_top.stl`, `cutpad_bottom.stl` and `cutpad_knob.stl`. Print them the same way as before.
+
+## Ordering
+
+Upload [`fab/cutpad_gerbers.zip`](fab/cutpad_gerbers.zip) to JLCPCB, PCBWay or a similar
+board house. The usual cheapest settings are fine: 2 layers, 1.6 mm, HASL, any colour. The
+board has four plated slots (the OLED pins), which these fabs make at no extra cost.
+
+[`fab/cutpad_top.pdf`](fab/cutpad_top.pdf) and [`fab/cutpad_bottom.pdf`](fab/cutpad_bottom.pdf)
+are 1:1 prints for checking parts against the board before you order.
+
+## Parts
+
+| Qty | Part | Notes |
+|---|---|---|
+| 1 | CUTPAD PCB | This folder |
+| 1 | Seeed XIAO RP2040 | |
+| 6 | MX-style switches | 3-pin or 5-pin |
+| 1 | EC11 rotary encoder with push switch, vertical | 15 mm shaft, or cut a longer one |
+| 1 | 0.96" SSD1306 OLED, I2C, 4 pins | GND VCC SCL SDA |
+| 3 | M2 × 6 mm self-tapping screws for plastic | Hold the board in the faceplate |
+| 8 | 6 × 3 mm magnets, 4 rubber bumpers | As for the hand-wired case |
+
+## Assembly
+
+1. **XIAO:** tin one pad on the board, place the XIAO on the bottom with its parts facing down and the USB-C port at the board's edge, tack that pin, check the alignment, then solder the rest along both castellated edges. If the XIAO is new, flash the firmware now ([docs/firmware.md](../../docs/firmware.md)) while it is easy to reach.
+2. **Faceplate:** clip the switches into the faceplate. Pull the black plastic spacer off the OLED's header pins with pliers, then press the module into its pocket from below until the glass is flush with the top.
+3. **Encoder:** push it into the board from the top. Don't solder it yet.
+4. **Board:** lower the board into the pocket, so that the switch pins, the OLED pins and the encoder body all go through. Then fit the three M2 screws.
+5. **Solder:** with everything held in place, solder the switches, the encoder and the OLED from below. Trim the OLED pins.
+6. **Knob:** cut the shaft to 15 mm above the encoder body, then press the knob on.
+7. **Close:** plug the USB-C cable in through the notch and lower the faceplate onto the shell.
+
+If the knob turns the wrong way, change `rotaryio.IncrementalEncoder(board.D0, board.D1)` to
+`(board.D1, board.D0)` in `firmware/code.py`. The pins can't be swapped on the board.
+
+## Editing the board
+
+The board is generated by [`gen_pcb.py`](gen_pcb.py) from the case's layout, so the two stay in
+step. It also writes [`enclosure/cutpad_pcb_geometry.scad`](../../enclosure/cutpad_pcb_geometry.scad),
+the outline and screw positions the case uses. To rebuild after a change:
+
+```sh
+FREEROUTING=/path/to/freerouting-cli ./build.sh   # KiCad 10 + Freerouting 2.6 CLI
+../../enclosure/render_pcb.sh                     # re-export the case to match
+```
+
+`build.sh` places the parts, autoroutes the board with [Freerouting](https://github.com/freerouting/freerouting),
+adds the ground pours, runs KiCad's design-rule check (report in `build/drc.rpt`), and exports
+the Gerbers, drill files, PDFs and renders. `cutpad.kicad_pcb` also opens in KiCad's PCB editor
+for hand edits. Rebuilding from the script replaces any hand edits, so make lasting changes in
+the script.

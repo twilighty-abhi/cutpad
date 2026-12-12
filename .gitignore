@@ -36,3 +36,10 @@ __pycache__/
 .idea/
 *.swp
 *~
+
+# KiCad (hardware/pcb): intermediate build files and local view settings
+hardware/pcb/build/
+hardware/pcb/fab/gerbers/
+*.kicad_prl
+*-backups/
+fp-info-cache
