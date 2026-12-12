@@ -120,12 +120,42 @@ rib_h       = 6;      // how far down that thickening goes
 foot_d      = 10.5;   // recesses for 10 mm rubber bumpers
 foot_depth  = 1;
 
+/* [Mounting: hand-wired or PCB] */
+// wired: the original build. The encoder screws into a nut in the top, the XIAO sits in rails
+//        on the floor and everything is joined with wires.
+// pcb:   the CUTPAD PCB (../hardware/pcb). The switches, encoder, OLED and XIAO all solder to one
+//        board that sits in a shallow pocket under the faceplate. The XIAO hangs under the board
+//        with its USB-C port at the top of the back wall, the encoder stands on the board and
+//        its body comes up through the top under the knob, and three M2 screws hold the board.
+mount       = "wired"; // [wired, pcb]
+pcb_t       = 1.6;
+pcb_clear   = 0.3;    // clearance round the board in its pocket
+enc_body_h  = 6.5;    // EC11 body height above the board (to the top of its metal frame)
+enc_bush_h  = 5.5;    // threaded bushing above the body
+enc_shaft_l = 15;     // shaft above the body (cut longer shafts to this)
+enc_body_hole = [13.2, 13.7]; // opening for the encoder body (12 x 12.5 mm) through the top
+pcb_pilot_d = 1.7;    // pilot holes for M2 self-tapping screws
+pcb_pilot_h = 4;
+usb_notch_w = 15;     // notch in the back rim for the USB-C plug (pcb mount)
+usb_notch_down = 8.5; // how far the notch goes below the rim
+usb_notch_up   = 1.6; // relief cut into the faceplate's underside above the plug
+xiao_t      = 1.0;    // XIAO board thickness
+xiao_usb_t  = 3.2;    // USB-C receptacle height on the XIAO
+
+// Board outline, screw holes and XIAO position, written by ../hardware/pcb/gen_pcb.py
+include <cutpad_pcb_geometry.scad>
+
 $fn = 64;
 eps = 0.01;
 
 // ---------------------------------------------------------------- derived
-// plate-space Z of the encoder's mounting face (underside of the panel it clamps to)
-enc_mount_z = top_style == "floating" ? top_t - (nut_t + nut_clear) - skin : 0;
+pcb = mount == "pcb";
+// PCB mount: MX switches put the board's top face 5 mm below the top of the plate they clip into
+pcb_top_z = top_t - 5;
+// plate-space Z of the encoder's mounting face: the underside of the panel it clamps to, or, on
+// the PCB, the top of its body
+enc_mount_z = pcb ? pcb_top_z + enc_body_h
+            : top_style == "floating" ? top_t - (nut_t + nut_clear) - skin : 0;
 tab_y = plate_d / 2 - (wall + rib_w) / 2;                 // tab centred in wall + rib
 tab_w = plate_w - 2 * (mag_inset + post_d / 2 + 2);       // stops short of the magnet posts
 depth_world = plate_d * cos(tilt);           // footprint depth
@@ -180,11 +210,17 @@ module top_part() {
             // switch block: hollow from below, leaving a 1.5 mm plate at the top surface
             translate([sw_center_x, sw_center_y, -eps]) linear_extrude(sw_plate_z + eps)
                 rrect(key_well_w, key_well_d, 2);
-            // encoder: round body pocket from below, a 1.5 mm panel, then the hex nut pocket
-            // from the top. The nut is held by the hex, so turning the knob can't loosen it.
-            translate([enc_x, enc_y, -eps]) cylinder(d = enc_pocket_d, h = enc_mount_z + eps);
-            translate([enc_x, enc_y, enc_mount_z + skin]) rotate(30)
-                cylinder(d = (nut_af + 2 * nut_clear) / cos(30), h = top_t, $fn = 6);
+            if (pcb) {
+                // encoder on the PCB: its body comes up through the top, under the knob's skirt
+                translate([enc_x, enc_y, -eps]) linear_extrude(top_t + 1)
+                    rrect(enc_body_hole[0], enc_body_hole[1], 1);
+            } else {
+                // encoder: round body pocket from below, a 1.5 mm panel, then the hex nut pocket
+                // from the top. The nut is held by the hex, so turning the knob can't loosen it.
+                translate([enc_x, enc_y, -eps]) cylinder(d = enc_pocket_d, h = enc_mount_z + eps);
+                translate([enc_x, enc_y, enc_mount_z + skin]) rotate(30)
+                    cylinder(d = (nut_af + 2 * nut_clear) / cos(30), h = top_t, $fn = 6);
+            }
         } else {
             // keycap well over the switch block (switch plate at the bottom)
             translate([sw_center_x, sw_center_y, skin]) linear_extrude(top_t) rrect(key_well_w, key_well_d, 2);
@@ -202,11 +238,25 @@ module top_part() {
             rrect(oled_glass_w, oled_glass_d, 0.6);
         // magnet pockets in the underside
         for (p = mag_pos) translate([p[0], p[1], -eps]) cylinder(d = mag_d, h = mag_h + eps);
+        if (pcb) {
+            // the board sits in a pocket with its top face against the pocket's ceiling
+            translate([0, 0, -eps]) linear_extrude(pcb_top_z + eps)
+                offset(delta = pcb_clear) polygon(pcb_outline);
+            // pilot holes for the board's M2 screws
+            for (p = pcb_holes) translate([p[0], p[1], pcb_top_z - eps])
+                cylinder(d = pcb_pilot_d, h = pcb_pilot_h + eps, $fn = 24);
+            // relief over the USB-C plug, which is a little taller than the gap under the board
+            translate([-usb_notch_w / 2, pcb_usb_face_y - 1, -eps])
+                cube([usb_notch_w, plate_d, usb_notch_up + eps]);
+        }
     }
-    // alignment tabs: they key into the matching slots in the shell's front and back rims
+    // alignment tabs: they key into the matching slots in the shell's front and back rims.
+    // On the PCB build the back tab is split round the USB-C plug.
     for (sy = [-1, 1])
-        translate([0, sy * tab_y, -tab_h]) linear_extrude(tab_h + eps)
+        translate([0, sy * tab_y, -tab_h]) linear_extrude(tab_h + eps) difference() {
             square([tab_w, tab_t], center = true);
+            if (pcb && sy > 0) square([usb_notch_w + 4, tab_t + 1], center = true);
+        }
 }
 
 // ---------------------------------------------------------------- shell
@@ -235,7 +285,7 @@ module bottom_part() {
                 shell_solid();
                 union() for (p = mag_pos) on_plate_xy(p) cylinder(d = post_d, h = back_h + 10);
             }
-            xiao_cradle();
+            if (!pcb) xiao_cradle();
             // thickened rim under the tab slots: a wedge on the inside of the front and back
             // walls (sloped underneath so it prints without supports)
             intersection() {
@@ -251,8 +301,12 @@ module bottom_part() {
                 square([tab_w + 2 * slot_clear, tab_t + 2 * slot_clear], center = true);
         // magnet pockets in the post tops (perpendicular to the tilted rim)
         for (p = mag_pos) on_plate() translate([p[0], p[1], -mag_h]) cylinder(d = mag_d, h = mag_h + eps);
-        // USB-C opening in the back wall
-        translate([0, depth_world - wall / 2, floor_t + usb_z])
+        // USB-C opening in the back wall. Wired build: low down, at the XIAO in its rails.
+        // PCB build: a notch in the back rim, in line with the XIAO under the board (the plug
+        // comes in parallel to the faceplate).
+        if (pcb) on_plate() translate([-usb_notch_w / 2, pcb_usb_face_y - 1, -usb_notch_down])
+            cube([usb_notch_w, plate_d, usb_notch_down + 1]);
+        else translate([0, depth_world - wall / 2, floor_t + usb_z])
             rotate([90, 0, 0]) linear_extrude(wall * 3, center = true) rrect(usb_w, usb_h, 2.5);
         // rubber feet recesses
         for (sx = [-1, 1], yy = [12, depth_world - 12])
@@ -287,18 +341,33 @@ module xiao_cradle() {
 // skirted: slim fluted cap on a wide skirt with a pointer line (synth style)
 // faceted: 12 flat facets, easy to grip and print
 // ringed:  smooth with three grip rings
+// PCB build: the knob's underside, measured from the knob's bottom face
+knob_base_z  = top_t + knob_gap;                            // plate-space Z of the knob's bottom
+pcb_body_up  = enc_mount_z - knob_base_z;                   // encoder body top
+pcb_bore     = enc_mount_z + enc_shaft_l + 0.3 - knob_base_z; // shaft tip, plus a little room
+d_flat_l     = 6;     // PCB knob: only the top of the bore is D-shaped (the shaft is round lower down)
+
 module knob(style = knob_style) {
-    bore = (style == "jog_low" ? 8.5 : shaft_depth) + knob_skirt;   // keep 2.5 mm of top on the low knob
+    bore = pcb ? pcb_bore
+         : (style == "jog_low" ? 8.5 : shaft_depth) + knob_skirt;   // keep 2.5 mm of top on the low knob
+    flat_from = pcb ? bore - d_flat_l : 0;
     difference() {
         knob_body(style, knob_h + knob_skirt);
-        // D-shaft bore from the bottom
-        translate([0, 0, -eps]) intersection() {
-            cylinder(d = shaft_d, h = bore + eps, $fn = 48);
+        // shaft bore from the bottom: D-shaped (round lower down on the PCB knob)
+        translate([0, 0, -eps]) cylinder(d = shaft_d, h = flat_from + eps, $fn = 48);
+        translate([0, 0, flat_from - eps]) intersection() {
+            cylinder(d = shaft_d, h = bore - flat_from + 2 * eps, $fn = 48);
             translate([-shaft_d / 2, -shaft_d / 2, 0]) cube([shaft_flat, shaft_d, bore + eps]);
+        }
+        // PCB build: a wide hollow over the encoder body, which stands a little above the top,
+        // then room for the threaded bushing
+        if (pcb) {
+            translate([0, 0, -eps]) cylinder(d = 19, h = pcb_body_up + 1.3 + eps, $fn = 72);
+            translate([0, 0, -eps]) cylinder(d = bush_bore_d, h = pcb_body_up + enc_bush_h + 0.6 + eps, $fn = 48);
         }
         // well style only: room for the nut and washer, which sit on the plate under the knob.
         // (Floating style keeps the nut in a pocket in the top, so the knob's underside is flat.)
-        if (top_style != "floating") translate([0, 0, -eps]) cylinder(d = 14, h = 3);
+        else if (top_style != "floating") translate([0, 0, -eps]) cylinder(d = 14, h = 3);
         // skirt: a wide hollow that hangs over the nut and bushing down to the faceplate,
         // then room for the threaded bushing, which can stand up to ~2 mm above the nut
         else {
@@ -421,8 +490,17 @@ module dummies(plate = true, xiao = true) {
         color("#0af") translate([oled_x, oled_y + oled_glass_dy, surf_z - oled_glass_t]) linear_extrude(oled_glass_t) square([26.7, 19.3], center = true);
         color("#888") translate([enc_x, enc_y, enc_mount_z - 6.5]) linear_extrude(6.5) square([12, 12.5], center = true);
         color("#444") translate([enc_x, enc_y, top_style == "floating" ? top_t + knob_gap : skin + 2.5]) knob();
+        if (pcb) {
+            color("#1b3d2f") translate([0, 0, pcb_top_z - pcb_t]) linear_extrude(pcb_t) polygon(pcb_outline);
+            // XIAO under the board, components down, USB-C toward the back
+            translate([pcb_xiao[0], pcb_xiao[1], pcb_top_z - pcb_t - xiao_t]) {
+                color("#2a6") linear_extrude(xiao_t) square([17.8, 21], center = true);
+                color("#bbb") translate([0, 21 / 2 - 7.5 / 2 + 1.3, -xiao_usb_t / 2])
+                    cube([9, 7.5, xiao_usb_t], center = true);
+            }
+        }
     }
-    if (xiao) color("#2a6") translate([0, depth_world - wall - xiao_l / 2 - 0.2, floor_t + xiao_standoff])
+    if (xiao && !pcb) color("#2a6") translate([0, depth_world - wall - xiao_l / 2 - 0.2, floor_t + xiao_standoff])
         linear_extrude(1) square([17.5, 21], center = true);
 }
 

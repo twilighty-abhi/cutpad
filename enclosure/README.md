@@ -29,12 +29,25 @@ OLED mounted flush with the top, and a Seeed XIAO RP2040.
 | `stl/cutpad_bottom.stl` | Shell, upright |
 | `stl/cutpad_knob.stl` | Jog knob for a 6 mm D-shaft, upright |
 | `stl/cutpad_oled_test.stl` | Screen fit test (confirmed to fit) |
+| `cutpad_pebble_pcb.scad`, `stl/pcb/`, `render_pcb.sh` | The case for the CUTPAD PCB (see below) |
 | `render_final.sh` | Re-exports the three STLs and the images above (OpenSCAD 2025 or newer) |
 | `render/` | Realistic product render for the main README (`docs/images/cutpad-render.png`): `render/render.sh` exports the parts with OpenSCAD (`parts.scad`) and renders `render.html` (Three.js, physically based materials, soft shadows, the real OLED UI) in headless Chrome. Needs internet for Three.js. |
 | `stl/styles/`, `renders/styles/`, `renders/variants/`, `renders/soft/`, `renders/knobs/` | Earlier design options; `render_variants.sh` re-renders them |
 
 `part` can be `top`, `bottom`, `knob`, `preview`, `exploded`, `cutaway` (with `cut_x`), `parts`,
 `knobs` (a lineup of knob styles) or `oled_test`.
+
+## PCB version
+
+[`cutpad_pebble_pcb.scad`](cutpad_pebble_pcb.scad) is the same case for the
+[CUTPAD PCB](../hardware/pcb/README.md). The board sits in a 2 mm pocket under the faceplate
+and is held by three M2 screws. The encoder stands on the board, with its body under the knob,
+and the USB-C port moves to a notch at the top of the back wall. Its STLs are in `stl/pcb/` and
+its renders in `renders/pcb/`, and `render_pcb.sh` re-exports both. In `cutpad_case.scad` this
+is `mount = "pcb"`. The board outline and screw positions come from `cutpad_pcb_geometry.scad`,
+which the PCB generator writes.
+
+![PCB version, from the back](renders/pcb/back.png)
 
 ## Design options
 
